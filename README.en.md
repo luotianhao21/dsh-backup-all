@@ -6,7 +6,7 @@
 [简体中文](README.md) | **English**
 
 [![npm](https://img.shields.io/npm/v/dsh-backup-all.svg)](https://www.npmjs.com/package/dsh-backup-all)
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DSH-0.2.1--rc.5-6f42c1.svg)](https://github.com/deepseek-ai)
 [![Node](https://img.shields.io/badge/Node-%3E%3D22-339933.svg)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -58,6 +58,7 @@ A long-lived DSH environment is scattered across many places: profile config, pl
 - Double safety net: pre-restore snapshot + per-file safety backups;
 - A dedicated "Backup ALL" settings page (list / archived / advanced), floating progress ball, mobile layout;
 - Per-card **export**; any `.backup.tar.br` can be brought back via **import**;
+- **Force-save plugin code list**: when creating a snapshot you can pick any installed plugins; their code is packed regardless of the snapshot policy and marked as forced in the AI prompt. Unselected plugins keep following the configured policy;
 - Snapshot filenames carry the OS type (`...-linux.backup.tar.br` / `...-windows.backup.tar.br`), and restore picks the strategy automatically;
 - **Extra capability: cross-OS compatible restore** for moving Linux ↔ Windows (config/data/credentials migrate; plugin code follows a policy, skipped by default; optional experimental pure-JS migration). Native plugins and system-specific parts must be rebuilt on the target OS.
 

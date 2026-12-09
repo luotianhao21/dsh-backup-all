@@ -3,4 +3,3 @@ data/
 backup/
 *.log
 .DS_Store
-coverage/

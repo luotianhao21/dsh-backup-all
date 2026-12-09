@@ -216,3 +216,49 @@ AI 配置字段：
 - 路径映射：Windows 盘符绝对路径（如 `C:\\work\\fixture-data`）在 Linux 上落到 `<DSH_HOME>/restore-external/<name>-<hash>`，`restore_apply_files` 返回 `warnings`。
 - `blocked` 保留为未来未定义组合的兜底；当前四场景均 `supported=true`。
 - **v1.3.0 可选增强**：设置 `snapshot.crossOsPluginCode`（`skip` 默认 | `js`）控制跨 OS 插件代码策略；`js` 时 `compatibility.restrictions` 用 `plugin-code-js-only` 替代 `skip-plugin-code`，Host 对每个 `plugin-code` 目录做纯 JS 分类（`lib/plugin-code.js`：拒绝 `.node/.dll/.exe` 等原生文件、符号链接、`os/cpu` 不匹配、`gypfile`、未知扩展、文件数>3000/体积>64MB），通过才写回，否则 skipped + warnings。
+
+
+## 19. v1.4.0 新增：强制保存本地代码的插件
+
+### 19.1 `GET /dsh-backup-all/plugins`
+
+返回当前 profile 的已安装插件摘要，供创建快照时选择：
+
+```json
+{
+  "ok": true,
+  "cached": false,
+  "plugins": [
+    {
+      "packageName": "@local/fake-a",
+      "name": "Fake A",
+      "version": "1.2.3",
+      "description": "本地测试插件",
+      "kind": "local-plugin",
+      "sourceKind": "local",
+      "redownloadable": false,
+      "bundled": false
+    }
+  ]
+}
+```
+
+- 由 Host 扫描 profile 插件生成，结果缓存约 15 秒；扫描失败返回 `{ok:false,error}`。
+- `packageName` 是唯一标识，UI 用它回传选择结果。
+
+### 19.2 `POST /snapshot/create` 新增 `forcedPluginNames`
+
+```json
+{ "name": "快照名", "description": "描述", "forcedPluginNames": ["@local/fake-a"] }
+```
+
+- 数组，最多 200 个 `packageName`；Host 会去重、trim。
+- 被勾选的插件：**无视 `snapshot.packPluginCode` 策略强制入包**（包括 `none`、`redownloadable=true` 的情况）。
+- 未勾选的插件仍按原策略决定是否打包。
+- 快照 manifest 新增：
+  - `snapshot.forcedPluginNames: string[]`
+  - `snapshotPolicy.forcedPluginNames: string[]`
+  - `plugins[].forced: boolean`
+  - 对应 `entries[]`（kind=plugin-code）上的 `forced: true`
+- 快照 AI 的 user prompt 会新增「强制保存本地代码的插件（用户勾选，必须入包）」小节，列出名称/包名@版本/描述，并要求 AI 核对、缺失时警告。
+

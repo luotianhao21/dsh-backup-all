@@ -231,3 +231,19 @@ async function fetchLog(){ const run=STORE.state?.run; if(!run || run.status!=='
   - skip：跨 OS 恢复时不写回任何插件代码（含原生二进制/符号链接的插件需在目标机重装）。
   - js：Host 逐个校验插件代码：纯 JS（无原生二进制、无平台限制）才写回；含 .node/.dll/.exe 等或 package.json os/cpu 不匹配的条目仍跳过并写警告。
 - 保存时与 `packPluginCode`、`excludeCredentials` 一起提交到 `POST /dsh-backup-all/settings` 的 `snapshot` 字段。
+
+
+## v1.4.0 · 创建快照：强制保存本地代码的插件列表
+
+位置：创建快照弹窗内，**「快照描述」输入框下方**。
+
+- 控件：整行可点击的按钮（`.dswba-force-box`）：
+  - 第一行：「强制保存本地代码的插件列表」+ 右侧计数徽章「已选择 N 个插件」；
+  - 第二行小字：「未选择的插件按配置中选择的策略进行备份。」
+- 点击后打开「选择强制保存代码的插件」窗口（宽弹窗）：
+  - 顶部搜索框（按名称/包名/版本/描述过滤）；
+  - 插件卡片列表：名称、`packageName@version`、描述（最多 2 行），点击卡片切换选中（边框高亮 + 勾选图标）；
+  - 底部：已选数量、取消、确定；
+  - 数据来自 `GET /dsh-backup-all/plugins`，加载中/失败/空列表各有占位文案。
+- 确定后关闭选择窗口，按钮计数同步更新；「下一步」启动快照时把 `forcedPluginNames` 一并 POST 到 `/snapshot/create`。
+- 选择的插件在 Host 侧无视快照策略强制打包代码；提示词会明确标注这些插件为「强制保存」。

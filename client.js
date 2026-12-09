@@ -90,6 +90,23 @@ window.__ModuleLoader__.load({
 .dswba-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
 .dswba-card-size{font-size:11.5px;color:var(--dsw-alias-label-secondary);flex:none}
 .dswba-card-actions{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.dswba-force-box{display:flex;flex-direction:column;gap:4px;width:100%;margin-top:12px;padding:10px 12px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-2);cursor:pointer;text-align:left;box-sizing:border-box;font:inherit;color:inherit}
+.dswba-force-box:hover{border-color:var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.dswba-force-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.dswba-force-count{flex:none;font-size:11px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}
+.dswba-force-sub{font-size:11.5px;line-height:1.45;color:var(--dsw-alias-label-secondary)}
+.dswba-picker-list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto;margin:10px 0 4px;padding-right:2px}
+.dswba-picker-card{display:flex;gap:10px;align-items:flex-start;width:100%;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);cursor:pointer;text-align:left;box-sizing:border-box;font:inherit;color:inherit}
+.dswba-picker-card:hover{border-color:var(--dsw-alias-border-l2)}
+.dswba-picker-card.is-selected{border-color:var(--dsw-alias-brand-primary, #2563eb);box-shadow:inset 0 0 0 1px var(--dsw-alias-brand-primary, #2563eb)}
+.dswba-picker-check{flex:none;width:18px;height:18px;border-radius:5px;border:1px solid var(--dsw-alias-border-l2);display:flex;align-items:center;justify-content:center;margin-top:2px;color:#fff}
+.dswba-picker-check.on{background:var(--dsw-alias-brand-primary, #2563eb);border-color:var(--dsw-alias-brand-primary, #2563eb)}
+.dswba-picker-body{min-width:0;flex:1}
+.dswba-picker-name{font-size:13.5px;font-weight:650;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dswba-picker-meta{font-size:11.5px;color:var(--dsw-alias-label-secondary);word-break:break-all;margin-top:2px}
+.dswba-picker-desc{font-size:12px;line-height:1.45;color:var(--dsw-alias-label-secondary);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dswba-picker-empty{padding:18px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dswba-picker-search{margin-top:2px}
 .dswba-chip{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:600;background:rgba(210,153,34,.16);color:#d29922;white-space:nowrap;flex:none}
 .dswba-card-title{display:flex;align-items:center;gap:6px;min-width:0}
 .dswba-card-title .dswba-card-name{min-width:0}
@@ -949,14 +966,91 @@ window.__ModuleLoader__.load({
             busy ? '处理中…' : (props.confirmText || '保存'))));
     }
 
+    // 强制保存本地代码：插件选择窗口（卡片：名称 / 包名@版本 / 描述）
+    function PluginPickerDialog(props) {
+      const initial = Array.isArray(props.initialSelected) ? props.initialSelected : [];
+      const [selected, setSelected] = useState(initial);
+      const [q, setQ] = useState('');
+      const plugins = Array.isArray(props.plugins) ? props.plugins : [];
+      const selectedSet = new Set(selected);
+      const query = String(q || '').trim().toLowerCase();
+      const list = plugins.filter(function (p) {
+        if (!query) return true;
+        return (String(p.name || '') + ' ' + String(p.packageName || '') + ' ' + String(p.version || '') + ' ' + String(p.description || '')).toLowerCase().indexOf(query) >= 0;
+      });
+      function toggle(name) {
+        setSelected(function (prev) {
+          const set = new Set(prev);
+          if (set.has(name)) set.delete(name); else set.add(name);
+          return [...set];
+        });
+      }
+      return h(Modal, {
+        title: '选择强制保存代码的插件',
+        wide: true,
+        onRequestClose: props.onCancel,
+      },
+        h('div', { className: 'dswba-picker-search' },
+          h('input', {
+            className: 'dswba-input', value: q, placeholder: '搜索插件名称 / 包名 / 描述…',
+            onChange: function (e) { setQ(e.target.value); },
+          })),
+        props.loading
+          ? h('div', { className: 'dswba-picker-empty' }, '正在扫描已安装插件…')
+          : props.error
+            ? h('div', { className: 'dswba-errmsg' }, props.error)
+            : list.length === 0
+              ? h('div', { className: 'dswba-picker-empty' }, plugins.length === 0 ? '没有找到已安装插件' : '没有匹配的插件')
+              : h('div', { className: 'dswba-picker-list' },
+                list.map(function (p) {
+                  const name = p.packageName || p.name || '';
+                  const on = selectedSet.has(name);
+                  return h('button', {
+                    key: name,
+                    type: 'button',
+                    className: 'dswba-picker-card' + (on ? ' is-selected' : ''),
+                    'aria-pressed': on,
+                    onClick: function () { toggle(name); },
+                  },
+                    h('span', { className: 'dswba-picker-check' + (on ? ' on' : '') }, on ? h(IconCheck, { size: 12 }) : null),
+                    h('span', { className: 'dswba-picker-body' },
+                      h('div', { className: 'dswba-picker-name', title: p.name || name }, p.name || name),
+                      h('div', { className: 'dswba-picker-meta' }, name + (p.version ? '@' + p.version : '')),
+                      p.description ? h('div', { className: 'dswba-picker-desc' }, p.description) : null));
+                })),
+        h('div', { className: 'dswba-dlg-foot' },
+          h('span', { className: 'dswba-form-hint', style: { marginRight: 'auto' } }, '已选择 ' + selected.length + ' 个插件'),
+          h(Btn, { onClick: props.onCancel }, '取消'),
+          h(Btn, { variant: 'primary', onClick: function () { props.onConfirm(selected); } }, '确定')));
+    }
+
     // 创建流程第 1 步：名称（默认当前时间）+ 描述 →「下一步」
     function CreateDialog(props) {
       const [name, setName] = useState(defaultSnapshotName);
       const [desc, setDesc] = useState('');
       const [err, setErr] = useState('');
       const [needAi, setNeedAi] = useState(false);
+      const [forced, setForced] = useState([]);
+      const [pickerOpen, setPickerOpen] = useState(false);
+      const [plugins, setPlugins] = useState(null);
+      const [pluginsLoading, setPluginsLoading] = useState(false);
+      const [pluginsError, setPluginsError] = useState('');
       const canClose = props.canClose !== false;
       const onClose = props.onClose || function () {};
+      function openPicker() {
+        setPickerOpen(true);
+        if (plugins || pluginsLoading) return;
+        setPluginsLoading(true);
+        setPluginsError('');
+        fetch('/dsh-backup-all/plugins', { headers: { accept: 'application/json' } })
+          .then(function (res) { return res.json(); })
+          .then(function (j) {
+            if (j && j.ok && Array.isArray(j.plugins)) setPlugins(j.plugins);
+            else setPluginsError('读取插件列表失败：' + ((j && j.error) || '未知错误'));
+          })
+          .catch(function () { setPluginsError('读取插件列表失败：网络错误'); })
+          .finally(function () { setPluginsLoading(false); });
+      }
       function next() {
         const n = String(name || '').trim();
         if (!n) { setErr('请填写快照名称'); return; }
@@ -965,9 +1059,9 @@ window.__ModuleLoader__.load({
         setErr('');
         if (!props.aiConfigured) { setNeedAi(true); return; }
         setNeedAi(false);
-        if (props.onNext) props.onNext({ name: n, description: String(desc || '').trim() });
+        if (props.onNext) props.onNext({ name: n, description: String(desc || '').trim(), forcedPluginNames: forced });
       }
-      return h(Modal, { title: '创建新快照', onRequestClose: canClose ? onClose : null },
+      const createModal = h(Modal, { title: '创建新快照', onRequestClose: canClose ? onClose : null },
         h(Field, { label: '快照名称' },
           h('input', {
             className: 'dswba-input', value: name, maxLength: 200, autoFocus: true,
@@ -981,6 +1075,16 @@ window.__ModuleLoader__.load({
             placeholder: '记录这次快照的内容 / 为什么创建…',
             onChange: function (e) { setDesc(e.target.value); setNeedAi(false); },
           })),
+        h('button', {
+          type: 'button',
+          className: 'dswba-force-box',
+          onClick: openPicker,
+          title: '选择需要强制保存代码的插件',
+        },
+          h('span', { className: 'dswba-force-head' },
+            h('span', null, '强制保存本地代码的插件列表'),
+            h('span', { className: 'dswba-force-count' }, '已选择 ' + forced.length + ' 个插件')),
+          h('span', { className: 'dswba-force-sub' }, '未选择的插件按配置中选择的策略进行备份。')),
         err ? h('div', { className: 'dswba-errmsg' }, err) : null,
         needAi
           ? h('div', { className: 'dswba-warn-row' },
@@ -994,6 +1098,21 @@ window.__ModuleLoader__.load({
         h('div', { className: 'dswba-dlg-foot' },
           h(Btn, { onClick: onClose, disabled: !canClose }, '取消'),
           h(Btn, { variant: 'primary', onClick: next }, '下一步')));
+      return h(React.Fragment, null,
+        createModal,
+        pickerOpen
+          ? h(PluginPickerDialog, {
+            plugins: plugins || [],
+            loading: pluginsLoading,
+            error: pluginsError,
+            initialSelected: forced,
+            onCancel: function () { setPickerOpen(false); },
+            onConfirm: function (list) {
+              setForced(Array.isArray(list) ? list : []);
+              setPickerOpen(false);
+            },
+          })
+          : null);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -2223,6 +2342,7 @@ window.__ModuleLoader__.load({
             return postJSON('/dsh-backup-all/snapshot/create', {
               name: payload.name || defaultSnapshotName(),
               description: payload.description || '',
+              forcedPluginNames: Array.isArray(payload.forcedPluginNames) ? payload.forcedPluginNames : [],
             });
           };
         } else if (runWindow.mode === 'restore') {

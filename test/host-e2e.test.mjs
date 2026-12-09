@@ -348,6 +348,51 @@ test('策略：不打包凭据 + 不打包插件代码（manifest/RESTORE.md 如
   assert.ok(doc.includes('插件代码本体策略') || doc.includes('packPluginCode'), 'RESTORE.md must state plugin-code policy')
 })
 
+test('强制保存插件代码：packPluginCode=none 时仍入包，并在 manifest/策略中标记 forced', async () => {
+  runtime.saveSettings({
+    baseURL: 'http://127.0.0.1:' + port + '/v1',
+    protocol: 'openai-completions',
+    apiKey: 'test-key',
+    modelId: 'mock-model',
+    contextWindowValue: 1000,
+    contextWindowUnit: 'K',
+    maxOutputValue: 32,
+    maxOutputUnit: 'K',
+    effort: 'max',
+    snapshot: { packPluginCode: 'none', excludeCredentials: true },
+  })
+  const started = runtime.startSnapshot({ name: '强制保存快照', description: '强制 fake-a', forcedPluginNames: ['@local/fake-a'] })
+  assert.equal(started.ok, true, started.error)
+  const state = await waitRun('forced-snapshot')
+  assert.equal(state.run.status, 'done', state.run.error || '')
+  const record = state.records.find((item) => item.name === '强制保存快照')
+  assert.ok(record)
+  const extractDir = join(baseDir, 'extract-forced')
+  await extractArchive({ archiveFile: join(runtime.env.backupDir, record.file), destDir: extractDir })
+  const manifest = JSON.parse(readFileSync(join(extractDir, 'manifest.json'), 'utf8'))
+  assert.equal(manifest.snapshotPolicy.packPluginCode, 'none')
+  assert.deepEqual(manifest.snapshot.forcedPluginNames, ['@local/fake-a'])
+  assert.deepEqual(manifest.snapshotPolicy.forcedPluginNames, ['@local/fake-a'])
+  const fakePlugin = (manifest.plugins || []).find((plugin) => plugin.name === '@local/fake-a')
+  assert.equal(fakePlugin.forced, true)
+  assert.equal(fakePlugin.packed, true)
+  const codeEntries = manifest.entries.filter((entry) => entry.kind === 'plugin-code')
+  assert.ok(codeEntries.some((entry) => entry.forced === true && String(entry.source).includes('fake-a')), 'forced code must be packed')
+  assert.equal((manifest.notPacked || []).some((item) => String(item.path).includes('fake-a')), false, 'forced plugin must not be in notPacked')
+})
+
+test('listPlugins：返回插件选择器所需的名称 / 包名 / 版本 / 描述', async () => {
+  const result = await runtime.listPlugins()
+  assert.equal(result.ok, true, result.error)
+  const fake = result.plugins.find((plugin) => plugin.packageName === '@local/fake-a')
+  assert.ok(fake, 'fixture plugin must be listed')
+  assert.equal(typeof fake.name, 'string')
+  assert.ok(fake.name.length > 0)
+  assert.equal(fake.version, '1.0.0')
+  assert.equal(typeof fake.description, 'string')
+  assert.equal(fake.redownloadable, false)
+})
+
 test('主 Agent 工具：注册描述含使用限制，create 可启动、restore 必须 confirm', async () => {
   const { createAgentToolDefinitions } = await import('../lib/agent-tools.js')
   const definitions = createAgentToolDefinitions(runtime)

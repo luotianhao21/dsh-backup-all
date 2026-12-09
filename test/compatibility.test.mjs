@@ -419,3 +419,18 @@ test('restore_apply_files：启用纯 JS 迁移后含原生二进制的 plugin-c
     fx.cleanup()
   }
 })
+
+
+test('renderSnapshotUserPrompt：注入「强制保存本地代码的插件」清单', () => {
+  const prompt = renderSnapshotUserPrompt({
+    snapshotName: 's',
+    description: 'd',
+    inventory: { counts: {} },
+    config: { dshHome: '/x', profileName: 'web' },
+    environment: { osType: 'linux', platform: 'linux' },
+    forcedPlugins: [{ packageName: '@local/fake-a', name: 'Fake A', version: '1.2.3', description: 'demo plugin' }],
+  })
+  assert.match(prompt, /强制保存本地代码的插件/)
+  assert.match(prompt, /@local\/fake-a@1\.2\.3/)
+  assert.match(prompt, /Fake A/)
+})

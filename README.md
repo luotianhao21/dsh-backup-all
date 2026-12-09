@@ -6,7 +6,7 @@
 **简体中文** | [English](README.en.md)
 
 [![npm](https://img.shields.io/npm/v/dsh-backup-all.svg)](https://www.npmjs.com/package/dsh-backup-all)
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DSH-0.2.1--rc.5-6f42c1.svg)](https://github.com/deepseek-ai)
 [![Node](https://img.shields.io/badge/Node-%3E%3D22-339933.svg)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -58,6 +58,7 @@ DSH 用久了，环境会散落在很多地方：profile 配置、`node_modules`
 - 双重安全网：恢复前快照 + 逐文件安全备份；
 - 设置页「Backup ALL」：快照列表 / 已归档 / 高级设置；后台悬浮进度球；移动端适配；
 - 每张卡片可**导出**；任何 `.backup.tar.br` 都可通过「引入快照」导入；
+- **强制保存本地代码的插件列表**：创建快照时可勾选任意已安装插件，被勾选的插件代码无视快照策略强制入包，并在 AI 提示词中标记为「强制保存」；未勾选的仍按高级设置策略备份；
 - 快照文件名带系统类型（`...-linux.backup.tar.br` / `...-windows.backup.tar.br`），恢复时按快照与当前系统自动选择策略；
 - **附加能力：跨操作系统兼容恢复**。Linux ↔ Windows 换机器时，配置/数据/凭据可以迁移，插件代码按策略处理（默认跳过；可选实验性的纯 JS 插件代码迁移）。原生插件/系统相关内容需要在目标系统重建。
 

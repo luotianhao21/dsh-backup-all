@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.0 — 2026-11-08
+
+- 创建快照时新增「**强制保存本地代码的插件列表**」：可在描述下方打开插件选择窗口（卡片显示名称 / 包名@版本 / 描述），勾选的插件代码**无视快照策略强制入包**（即使 `packPluginCode=none` 或插件可再下载），并在 AI 提示词与 manifest 中标记为 forced；未勾选的插件仍按配置策略备份。
+- 新增 `GET /dsh-backup-all/plugins` 插件选择列表接口；`POST /snapshot/create` 支持 `forcedPluginNames`；manifest 增加 `snapshot.forcedPluginNames` / `snapshotPolicy.forcedPluginNames` / 插件 `forced` 字段。
+- 提示词新增强制保存规则；新增相应 Host / UI 测试。
+
 ## v1.3.0 — 2026-11-06
 
 - 新增强（可选）：**跨 OS 迁移纯 JS 插件代码**。高级设置新增「跨 OS 恢复插件代码」选项（`skip` 默认 / `js` 实验性）；Host 对每个 plugin-code 目录做保守分类（拒绝原生二进制、符号链接、`os/cpu` 不匹配、`gypfile`、未知扩展、超限目录），通过的写回，其余跳过并写 warnings。
